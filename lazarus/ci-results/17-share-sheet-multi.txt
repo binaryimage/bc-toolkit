@@ -1,0 +1,7 @@
+text="Sharing 2 files"
+text="Take 1.wav"
+text="+ 1 more file"
+text="No recommended people to share with"
+text="Nearby Share"
+text="Drive"
+text="Gmail"

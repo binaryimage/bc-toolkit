@@ -1,0 +1,3 @@
+text="This can't be undone."
+text="Cancel"
+text="Delete"
