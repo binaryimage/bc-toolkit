@@ -32,7 +32,8 @@ public final class EditActivity extends Activity {
     private Wav wav;
     private boolean isNew, busy;
     private WaveView wave;
-    private TextView inT, outT, lenT, play, save;
+    private TextView inT, outT, lenT, play, save, loopB;
+    private boolean looping;
     private EditText name, tags;
     private LinearLayout chips;
     private final Runnable tick = this::tick;
@@ -60,6 +61,7 @@ public final class EditActivity extends Activity {
             h.post(() -> {
                 wave.setPeaks(fp);
                 if (getIntent().getBooleanExtra("ci_trim", false)) wave.setTrim(0.12f, 0.8f);
+                if (getIntent().getBooleanExtra("ci_loop", false)) toggleLoop();
             });
         }, "lazarus-peaks").start();
     }
@@ -88,8 +90,9 @@ public final class EditActivity extends Activity {
         wave = new WaveView(c);
         wave.setContentDescription("Waveform with trim handles");
         wave.setListener(done -> {
-            if (player.playing()) { player.stop(); wave.playhead = -1; updatePlay(); }
             updateTimes();
+            // let go of a handle while it's playing: pick up the new in/out right away
+            if (done && player.playing()) startPlay();
         });
         root.addView(wave, Ui.margins(Ui.lp(MATCH, Ui.dp(c, 200)), c, 0, 14, 0, 0));
 
@@ -106,7 +109,7 @@ public final class EditActivity extends Activity {
         times.addView(lenT, Ui.lp(0, WRAP, 1));
         times.addView(outT, Ui.lp(0, WRAP, 1));
         root.addView(times, Ui.margins(Ui.lp(MATCH, WRAP), c, 0, 8, 0, 0));
-        TextView hint = Ui.text(c, "Drag the white handles to cut off the dead air at the ends.", 12, Ui.FAINT);
+        TextView hint = Ui.text(c, "Drag the white handles to cut off the dead air. LOOP repeats what's between them.", 12, Ui.FAINT);
         root.addView(hint, Ui.margins(Ui.lp(MATCH, WRAP), c, 0, 4, 0, 0));
 
         LinearLayout btns = Ui.row(c);
@@ -114,7 +117,11 @@ public final class EditActivity extends Activity {
         play.setContentDescription("Play button");
         play.setOnClickListener(v -> togglePlay());
         btns.addView(play, Ui.lp(0, WRAP, 1));
-        TextView reset = Ui.button(c, "Reset trim");
+        loopB = Ui.button(c, "Loop");
+        loopB.setContentDescription("Loop off");
+        loopB.setOnClickListener(v -> toggleLoop());
+        btns.addView(loopB, Ui.margins(Ui.lp(0, WRAP, 1), c, 10, 0, 0, 0));
+        TextView reset = Ui.button(c, "Reset");
         reset.setContentDescription("Reset trim button");
         reset.setOnClickListener(v -> wave.setTrim(0f, 1f));
         btns.addView(reset, Ui.margins(Ui.lp(0, WRAP, 1), c, 10, 0, 0, 0));
@@ -190,11 +197,24 @@ public final class EditActivity extends Activity {
             player.stop();
             wave.playhead = -1;
             wave.invalidate();
-        } else {
-            player.play(file, f0(), f1(), () -> { wave.playhead = -1; wave.invalidate(); updatePlay(); });
-            h.postDelayed(tick, 30);
-        }
+        } else startPlay();
         updatePlay();
+    }
+
+    private void startPlay() {
+        h.removeCallbacks(tick);
+        player.loop = looping;
+        player.play(file, f0(), f1(), () -> { wave.playhead = -1; wave.invalidate(); updatePlay(); });
+        h.postDelayed(tick, 30);
+        updatePlay();
+    }
+
+    private void toggleLoop() {
+        looping = !looping;
+        player.loop = looping;
+        Ui.setSolid(this, loopB, looping, Ui.REC);
+        loopB.setContentDescription(looping ? "Loop on" : "Loop off");
+        if (looping && !player.playing()) startPlay();
     }
 
     private void updatePlay() {

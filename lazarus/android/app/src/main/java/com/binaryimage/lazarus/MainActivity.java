@@ -428,7 +428,7 @@ public final class MainActivity extends Activity {
 
     private void openEditor(File f, boolean isNew, boolean ciTrim) {
         startActivity(new Intent(this, EditActivity.class).putExtra("file", f.getAbsolutePath())
-                .putExtra("new", isNew).putExtra("ci_trim", ciTrim));
+                .putExtra("new", isNew).putExtra("ci_trim", ciTrim).putExtra("ci_loop", ciTrim && getIntent().getBooleanExtra("ci_loop", false)));
     }
 
     // ---------------------------------------------------------------- share + delete

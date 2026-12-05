@@ -16,6 +16,9 @@ final class Player {
     private volatile Thread thread;
     private volatile AudioTrack track;
     private volatile long start;
+    private volatile long span;
+    /** Repeat the region until stopped. Can be flipped while it plays. */
+    volatile boolean loop;
     volatile File file;
 
     boolean playing() {
@@ -27,7 +30,11 @@ final class Player {
     long position() {
         AudioTrack a = track;
         if (a == null) return start;
-        try { return start + (a.getPlaybackHeadPosition() & 0xffffffffL); } catch (Exception e) { return start; }
+        try {
+            long h = a.getPlaybackHeadPosition() & 0xffffffffL;
+            long sp = span;
+            return start + (sp > 0 ? h % sp : h);
+        } catch (Exception e) { return start; }
     }
 
     /** f1 <= 0 means to the end. onDone runs on the main thread when it finishes on its own. */
@@ -36,6 +43,7 @@ final class Player {
         stop = false;
         file = f;
         start = f0;
+        span = 0;
         Thread t = new Thread(() -> {
             boolean natural = run(f, f0, f1);
             main.post(() -> {
@@ -79,9 +87,14 @@ final class Player {
             float[] buf = new float[chunk * w.channels];
             float[] two = new float[chunk * ch];
             byte[] s = new byte[chunk * w.bpf()];
-            long pos = f0;
+            long pos = f0, written = 0;
+            span = end - f0;
             try (RandomAccessFile r = new RandomAccessFile(f, "r")) {
-                while (!stop && pos < end) {
+                while (!stop) {
+                    if (pos >= end) {
+                        if (!loop || end <= f0) break;
+                        pos = f0;   // straight back to the in-point: no gap, so you hear the real seam
+                    }
                     int n = w.readFloats(r, pos, buf, (int) Math.min(chunk, end - pos), s);
                     if (n <= 0) break;
                     float[] src = buf;
@@ -91,9 +104,10 @@ final class Player {
                     }
                     a.write(src, 0, n * ch, AudioTrack.WRITE_BLOCKING);
                     pos += n;
+                    written += n;
                 }
             }
-            long total = pos - f0;
+            long total = written;
             long deadline = System.currentTimeMillis() + 2000;
             while (!stop && (a.getPlaybackHeadPosition() & 0xffffffffL) < total && System.currentTimeMillis() < deadline) {
                 Thread.sleep(15);

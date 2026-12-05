@@ -71,6 +71,12 @@ shot 11-row-menu; texts 11-row-menu
 tap_on "Edit / trim"; sleep 4; shot 12-edit-existing; texts 12-edit-existing
 main --ez ci_edit true
 sleep 3; shot 13-edit-trimmed
+main --ez ci_edit true --ez ci_loop true
+sleep 4; shot 13b-looping; texts 13b-looping
+b=$(bounds_of "Waveform with trim handles")
+if [ -n "$b" ]; then set -- $b; y=$(( ($2 + $4) / 2 )); sh_ input swipe $(( $3 - 20 )) $y $(( $1 + ($3 - $1) * 6 / 10 )) $y 400; sleep 2; shot 13c-loop-moved-while-playing; fi
+tap_on "Loop on"; sleep 2; shot 13d-loop-off
+tap_on "Stop button"; sleep 1
 tap_on "Reset trim button"; sleep 1; shot 14-trim-reset
 tap_on "Delete button"; sleep 1; shot 15-editor-delete-dialog; tap_on "Cancel"
 main --ez ci_select true
