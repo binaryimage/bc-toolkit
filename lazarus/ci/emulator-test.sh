@@ -63,6 +63,7 @@ tap_on "Stop button"; sleep 1
 # drag the in-handle a bit to the right
 b=$(bounds_of "Waveform with trim handles")
 if [ -n "$b" ]; then set -- $b; y=$(( ($2 + $4) / 2 )); sh_ input swipe $(( $1 + 50 )) $y $(( $1 + ($3 - $1) / 5 )) $y 400; sleep 1; shot 09-trim-dragged; texts 09-trim-dragged; fi
+tap_on "Boost on"; sleep 1; shot 09b-boost-off; tap_on "Boost off"; sleep 1; shot 09c-boost-on
 tap_on "Save button"; sleep 3; shot 10-home-after-save; texts 10-home-after-save
 
 # ---- list actions
@@ -74,7 +75,7 @@ sleep 3; shot 13-edit-trimmed
 main --ez ci_edit true --ez ci_loop true
 sleep 4; shot 13b-looping; texts 13b-looping
 b=$(bounds_of "Waveform with trim handles")
-if [ -n "$b" ]; then set -- $b; y=$(( ($2 + $4) / 2 )); sh_ input swipe $(( $3 - 20 )) $y $(( $1 + ($3 - $1) * 6 / 10 )) $y 400; sleep 2; shot 13c-loop-moved-while-playing; fi
+if [ -n "$b" ]; then set -- $b; y=$(( ($2 + $4) / 2 )); sh_ input swipe $(( $1 + ($3 - $1) * 78 / 100 )) $y $(( $1 + ($3 - $1) * 6 / 10 )) $y 400; sleep 2; shot 13c-loop-moved-while-playing; fi
 tap_on "Loop on"; sleep 2; shot 13d-loop-off
 tap_on "Stop button"; sleep 1
 tap_on "Reset trim button"; sleep 1; shot 14-trim-reset

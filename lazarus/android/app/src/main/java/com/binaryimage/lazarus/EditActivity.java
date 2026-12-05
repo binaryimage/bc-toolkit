@@ -32,8 +32,11 @@ public final class EditActivity extends Activity {
     private Wav wav;
     private boolean isNew, busy;
     private WaveView wave;
-    private TextView inT, outT, lenT, play, save, loopB;
-    private boolean looping;
+    private TextView inT, outT, lenT, play, save, loopB, boostB;
+    private boolean looping, boost = true;
+    private float[] peaks;
+    static final float TARGET = 0.891f;   // -1 dBFS
+    static final float MAX_GAIN = 31.6f;  // +30 dB
     private EditText name, tags;
     private LinearLayout chips;
     private final Runnable tick = this::tick;
@@ -59,7 +62,9 @@ public final class EditActivity extends Activity {
             try { pk = Wav.peaks(f, 1600); } catch (IOException e) { pk = new float[1]; }
             float[] fp = pk;
             h.post(() -> {
+                peaks = fp;
                 wave.setPeaks(fp);
+                updateBoost();
                 if (getIntent().getBooleanExtra("ci_trim", false)) wave.setTrim(0.12f, 0.8f);
                 if (getIntent().getBooleanExtra("ci_loop", false)) toggleLoop();
             });
@@ -109,7 +114,7 @@ public final class EditActivity extends Activity {
         times.addView(lenT, Ui.lp(0, WRAP, 1));
         times.addView(outT, Ui.lp(0, WRAP, 1));
         root.addView(times, Ui.margins(Ui.lp(MATCH, WRAP), c, 0, 8, 0, 0));
-        TextView hint = Ui.text(c, "Drag the white handles to cut off the dead air. LOOP repeats what's between them.", 12, Ui.FAINT);
+        TextView hint = Ui.text(c, "Drag the white handles to cut off the dead air. LOOP repeats what's between them. BOOST raises the take so its loudest hit sits at -1 dB when you save.", 12, Ui.FAINT);
         root.addView(hint, Ui.margins(Ui.lp(MATCH, WRAP), c, 0, 4, 0, 0));
 
         LinearLayout btns = Ui.row(c);
@@ -126,6 +131,11 @@ public final class EditActivity extends Activity {
         reset.setOnClickListener(v -> wave.setTrim(0f, 1f));
         btns.addView(reset, Ui.margins(Ui.lp(0, WRAP, 1), c, 10, 0, 0, 0));
         root.addView(btns, Ui.margins(Ui.lp(MATCH, WRAP), c, 0, 14, 0, 0));
+
+        boostB = Ui.solid(c, "Boost");
+        boostB.setContentDescription("Boost on");
+        boostB.setOnClickListener(v -> { boost = !boost; updateBoost(); });
+        root.addView(boostB, Ui.margins(Ui.lp(MATCH, WRAP), c, 0, 10, 0, 0));
 
         root.addView(Ui.label(c, "NAME"), Ui.margins(Ui.lp(WRAP, WRAP), c, 0, 22, 0, 6));
         name = Ui.field(c, t.name);
@@ -185,11 +195,31 @@ public final class EditActivity extends Activity {
 
     private long f1() { return wave.out >= 1f ? wav.frames() : (long) (wave.out * wav.frames()); }
 
+    /** Rough gain from the drawn peaks; the exact one is measured when you save. */
+    private float estGain() {
+        if (peaks == null || peaks.length == 0) return 1f;
+        int a = (int) (wave.in * peaks.length), b = (int) Math.ceil(wave.out * peaks.length);
+        float pk = 0;
+        for (int i = Math.max(0, a); i < Math.min(peaks.length, b); i++) pk = Math.max(pk, peaks[i]);
+        return pk < 1e-5f ? 1f : Math.min(MAX_GAIN, TARGET / pk);
+    }
+
+    private void updateBoost() {
+        if (boostB == null) return;
+        float g = estGain();
+        double db = 20 * Math.log10(g);
+        String amt = Math.abs(db) < 0.05 ? "already maxed" : String.format(java.util.Locale.US, "%+.1f dB", db);
+        boostB.setText(boost ? "Boost on · " + amt : "Boost off");
+        boostB.setContentDescription(boost ? "Boost on" : "Boost off");
+        Ui.setSolid(this, boostB, boost, Ui.FG);
+    }
+
     private void updateTimes() {
         long a = f0() * 1000 / wav.rate, b = f1() * 1000 / wav.rate;
         inT.setText("IN " + Ui.tenths(a));
         outT.setText("OUT " + Ui.tenths(b));
         lenT.setText(Ui.tenths(b - a));
+        updateBoost();
     }
 
     private void togglePlay() {
@@ -241,15 +271,22 @@ public final class EditActivity extends Activity {
         String nm = typed.isEmpty() ? Takes.info(file).name : typed;
         List<String> tg = Takes.parseTags(tags.getText().toString());
         long a = f0(), b = f1(), total = wav.frames();
+        boolean wantBoost = boost;
         new Thread(() -> {
             String err = null;
             try {
                 File dir = file.getParentFile();
                 File dst = Takes.unique(dir, nm, tg, file);
                 long date = file.lastModified();
-                if (a > 0 || b < total) {
+                boolean[] same = new boolean[1];
+                float pk = Wav.regionPeak(file, wav, a, b, same);
+                float gain = !wantBoost || pk < 1e-5f ? 1f : Math.min(MAX_GAIN, TARGET / pk);
+                if (Math.abs(gain - 1f) < 0.006f) gain = 1f;   // under 0.05 dB: leave the samples alone
+                boolean mono = same[0];
+                if (a > 0 || b < total || gain != 1f || mono) {
                     File tmp = new File(dir, ".trim.tmp");
-                    Wav.copyRegion(file, wav, a, b, tmp);
+                    if (gain == 1f && !mono) Wav.copyRegion(file, wav, a, b, tmp);
+                    else Wav.render(file, wav, a, b, tmp, gain, mono);
                     if (!file.delete()) throw new IOException("couldn't replace the old file");
                     if (!tmp.renameTo(dst)) throw new IOException("couldn't rename");
                     //noinspection ResultOfMethodCallIgnored

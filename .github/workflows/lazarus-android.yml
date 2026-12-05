@@ -70,7 +70,7 @@ jobs:
           else
             gh release create "$TAG" "lazarus/android/dist/Lazarus-$LAZ_VERSION.apk" --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" --latest=false --title "Lazarus $LAZ_VERSION (field recorder)" \
-              --notes "Field recorder: raw mic (no Samsung noise suppression or auto gain), 48 kHz 24-bit WAV, stereo when the phone allows, live waveform + L/R meters with clip lights, keeps recording with the screen off, trim the ends, name + tag each take, Send to PC through Phone Link."
+              --notes "Field recorder: raw mic (no Samsung noise suppression or auto gain), 48 kHz 24-bit mono WAV, BOOST (normalize to -1 dB on save), LOOP preview, live waveform + L/R meters with clip lights, keeps recording with the screen off, trim the ends, name + tag each take, Send to PC through Phone Link."
           fi
 
       - name: Enable KVM for the emulator

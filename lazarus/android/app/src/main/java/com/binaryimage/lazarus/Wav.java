@@ -172,4 +172,59 @@ final class Wav {
             }
         }
     }
+
+    /** Loudest sample in [f0, f1). same[0] comes back true when a stereo file's two sides are identical. */
+    static float regionPeak(File f, Wav w, long f0, long f1, boolean[] same) throws IOException {
+        int chunk = 8192, ch = w.channels;
+        float[] buf = new float[chunk * ch];
+        byte[] sc = new byte[chunk * w.bpf()];
+        float pk = 0;
+        boolean eq = ch == 2;
+        try (RandomAccessFile r = new RandomAccessFile(f, "r")) {
+            long pos = f0;
+            while (pos < f1) {
+                int n = w.readFloats(r, pos, buf, (int) Math.min(chunk, f1 - pos), sc);
+                if (n <= 0) break;
+                for (int i = 0; i < n * ch; i++) {
+                    float a = Math.abs(buf[i]);
+                    if (a > pk) pk = a;
+                }
+                if (eq) for (int i = 0; i < n; i++) if (buf[i * 2] != buf[i * 2 + 1]) { eq = false; break; }
+                pos += n;
+            }
+        }
+        if (same != null && same.length > 0) same[0] = eq;
+        return pk;
+    }
+
+    /** Writes [f0, f1) of src as 24-bit PCM, times gain, folded to mono if asked. Used for trim + boost. */
+    static void render(File src, Wav w, long f0, long f1, File dst, float gain, boolean mono) throws IOException {
+        int ch = w.channels, outCh = mono ? 1 : ch, chunk = 8192;
+        float[] buf = new float[chunk * ch];
+        byte[] sc = new byte[chunk * w.bpf()];
+        byte[] out = new byte[chunk * outCh * 3];
+        try (RandomAccessFile in = new RandomAccessFile(src, "r"); RandomAccessFile o = new RandomAccessFile(dst, "rw")) {
+            o.setLength(0);
+            o.write(header(w.rate, outCh, 24, 1, (f1 - f0) * outCh * 3));
+            long pos = f0;
+            while (pos < f1) {
+                int n = w.readFloats(in, pos, buf, (int) Math.min(chunk, f1 - pos), sc);
+                if (n <= 0) break;
+                int k = 0;
+                for (int i = 0; i < n; i++) {
+                    for (int c = 0; c < outCh; c++) {
+                        float x;
+                        if (mono) { x = 0; for (int q = 0; q < ch; q++) x += buf[i * ch + q]; x /= ch; }
+                        else x = buf[i * ch + c];
+                        x *= gain;
+                        if (x > 1f) x = 1f; else if (x < -1f) x = -1f;
+                        int v = Math.round(x * 8388607f);
+                        out[k++] = (byte) v; out[k++] = (byte) (v >> 8); out[k++] = (byte) (v >> 16);
+                    }
+                }
+                o.write(out, 0, k);
+                pos += n;
+            }
+        }
+    }
 }

@@ -15,7 +15,7 @@ import java.io.RandomAccessFile;
 
 /**
  * The mic engine. Asks for Android's UNPROCESSED source first (no noise suppression, no auto gain,
- * no echo cancel), stereo if the phone gives it, and streams 48 kHz 24-bit WAV straight to disk.
+ * no echo cancel), in mono (the phone's raw mic is one mic; its "stereo" was just a copy), and streams 48 kHz 24-bit WAV straight to disk.
  * The header gets its sizes fixed every second, so a killed app still leaves a playable file.
  */
 final class Recorder {
@@ -56,8 +56,8 @@ final class Recorder {
         boolean raw = rawSupported(c);
         int un = MediaRecorder.AudioSource.UNPROCESSED, vr = MediaRecorder.AudioSource.VOICE_RECOGNITION, mic = MediaRecorder.AudioSource.MIC;
         int[][] tries = raw
-                ? new int[][]{{un, 2}, {un, 1}, {vr, 2}, {vr, 1}, {mic, 2}, {mic, 1}}
-                : new int[][]{{vr, 2}, {vr, 1}, {mic, 2}, {mic, 1}};
+                ? new int[][]{{un, 1}, {vr, 1}, {mic, 1}}
+                : new int[][]{{vr, 1}, {mic, 1}};
         AudioRecord got = null;
         String name = "";
         for (int[] t : tries) {
