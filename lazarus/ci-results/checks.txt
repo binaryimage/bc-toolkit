@@ -9,3 +9,4 @@ big font, Tags field: yes
 big font, Delete button: yes
 big font, Save button: yes
 big font + keyboard, save: yes
+big font title: yes
