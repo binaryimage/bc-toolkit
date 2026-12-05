@@ -1,0 +1,11 @@
+save visible with keyboard: yes
+rename worked: yes
+big font, Play button: yes
+big font, Loop off: yes
+big font, Reset trim button: yes
+big font, Boost on: yes
+big font, Name field: yes
+big font, Tags field: yes
+big font, Delete button: yes
+big font, Save button: yes
+big font + keyboard, save: yes

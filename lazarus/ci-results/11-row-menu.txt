@@ -1,3 +1,4 @@
+text="Rename"
 text="Edit / trim"
 text="Send to PC"
 text="Share to another app"
