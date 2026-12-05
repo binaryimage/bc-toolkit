@@ -1,0 +1,5 @@
+Loop on
+Stop button
+Reset trim button
+Delete button
+Cancel
