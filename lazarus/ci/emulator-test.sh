@@ -46,15 +46,16 @@ rm -f "$OUT/not-found.txt"
 # ---- first launch, no permission yet: tap record -> system permission prompt
 main --ez ci_seed true
 shot 01-home; texts 01-home
+REC=$(center_of "Record button")   # remembered: while recording the screen never sits still, so uiautomator can't read it
 tap_on "Record button"; sleep 3; shot 02-permission-prompt
 sh_ pm grant $PKG android.permission.RECORD_AUDIO
 sh_ pm grant $PKG android.permission.POST_NOTIFICATIONS
 main
 
 # ---- record a real take (emulator mic)
-tap_on "Record button"; sleep 6; shot 03-recording; texts 03-recording
+sh_ input tap $REC; sleep 6; shot 03-recording
 sh_ cmd statusbar expand-notifications; sleep 2; shot 04-notification; sh_ cmd statusbar collapse; sleep 1
-tap_on "Stop recording button"; sleep 4; shot 05-new-take-editor; texts 05-new-take-editor
+sh_ input tap $REC; log "tapped stop"; sleep 4; shot 05-new-take-editor; texts 05-new-take-editor
 tap_on "Name field" && { sleep 1; sh_ input text "test%sforklift"; sleep 1; shot 06-typing-name; back; }
 tap_on "Tag metal"; tap_on "Tag loud"; sleep 1; shot 07-tags-picked; texts 07-tags-picked
 tap_on "Play button"; sleep 1; shot 08-editor-playing
