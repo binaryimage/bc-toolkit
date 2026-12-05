@@ -41,7 +41,7 @@ sh_ input keyevent KEYCODE_WAKEUP; sh_ wm dismiss-keyguard 2>/dev/null
 sleep 5
 adb logcat -c
 adb install -r "$APK" || exit 1
-rm -f "$OUT/not-found.txt"
+rm -f "$OUT/not-found.txt" "$OUT/checks.txt"
 
 # ---- first launch, no permission yet: tap record -> system permission prompt
 main --ez ci_seed true
@@ -59,7 +59,8 @@ REC=$(center_of "Record button")
 sh_ input tap $REC; sleep 6; shot 03-recording
 sh_ cmd statusbar expand-notifications; sleep 2; shot 04-notification; sh_ cmd statusbar collapse; sleep 1
 sh_ input tap $REC; log "tapped stop"; sleep 4; shot 05-new-take-editor; texts 05-new-take-editor
-tap_on "Name field" && { sleep 1; sh_ input text "test%sforklift"; sleep 1; shot 06-typing-name; back; }
+tap_on "Name field" && { sleep 1; sh_ input text "test%sforklift"; sleep 1; shot 06-typing-name; texts 06-typing-name
+  grep -q 'content-desc="Save button"' "$OUT/06-typing-name.txt" && echo "save visible with keyboard: yes" >> "$OUT/checks.txt" || echo "save visible with keyboard: NO" >> "$OUT/checks.txt"; back; }
 tap_on "Tag metal"; tap_on "Tag loud"; sleep 1; shot 07-tags-picked; texts 07-tags-picked
 tap_on "Play button"; sleep 1; shot 08-editor-playing
 tap_on "Stop button"; sleep 1
@@ -94,6 +95,27 @@ main
 tap_on "prefix:Play rain gutter"; sleep 1; shot 20-row-playing
 main --ez ci_delete true
 sleep 1; shot 21-delete-dialog; texts 21-delete-dialog; tap_on "Cancel"
+# ---- rename from the menu
+main --ez ci_menu true
+tap_on "Rename"; sleep 2; shot 23-rename-dialog; texts 23-rename-dialog
+sh_ input keyevent KEYCODE_MOVE_END; for i in $(seq 1 30); do sh_ input keyevent KEYCODE_DEL; done
+sh_ input text "renamed%schair"; sleep 1; shot 24-rename-typed
+tap_on "Rename"; sleep 2; shot 25-after-rename; texts 25-after-rename
+grep -q 'renamed chair' "$OUT/25-after-rename.txt" && echo "rename worked: yes" >> "$OUT/checks.txt" || echo "rename worked: NO" >> "$OUT/checks.txt"
+
+# ---- big fonts (Samsung-style): every editor button must still be on screen
+sh_ settings put system font_scale 1.3
+main --ez ci_edit true
+sleep 3; shot 26-editor-big-font; texts 26-editor-big-font
+for b in "Play button" "Loop off" "Reset trim button" "Boost on" "Name field" "Tags field" "Delete button" "Save button"; do
+  grep -q "content-desc=\"$b\"" "$OUT/26-editor-big-font.txt" && echo "big font, $b: yes" >> "$OUT/checks.txt" || echo "big font, $b: NOT ON SCREEN" >> "$OUT/checks.txt"
+done
+tap_on "Tags field"; sleep 2; shot 27-big-font-keyboard; texts 27-big-font-keyboard
+grep -q 'content-desc="Save button"' "$OUT/27-big-font-keyboard.txt" && echo "big font + keyboard, save: yes" >> "$OUT/checks.txt" || echo "big font + keyboard, save: NO" >> "$OUT/checks.txt"
+back
+main; sleep 2; shot 28-home-big-font
+sh_ settings put system font_scale 1.0
+
 # empty state check with a search that matches nothing
 main --es ci_search zzzz
 shot 22-search-nothing

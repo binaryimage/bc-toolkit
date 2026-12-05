@@ -75,13 +75,15 @@ public final class EditActivity extends Activity {
         Context c = this;
         Takes.Take t = Takes.info(file);
         int p = Ui.dp(c, 16);
+        LinearLayout frame = Ui.col(c);
+        frame.setBackgroundColor(Ui.BG);
+        frame.setFitsSystemWindows(true);
         ScrollView sv = new ScrollView(c);
         sv.setFillViewport(true);
-        sv.setBackgroundColor(Ui.BG);
-        sv.setFitsSystemWindows(true);
         LinearLayout root = Ui.col(c);
         root.setPadding(p, Ui.dp(c, 14), p, p);
         sv.addView(root);
+        frame.addView(sv, Ui.lp(MATCH, 0, 1));
 
         LinearLayout top = Ui.row(c);
         TextView title = Ui.text(c, isNew ? "NEW TAKE" : "EDIT TAKE", 20, Ui.FG);
@@ -167,10 +169,9 @@ public final class EditActivity extends Activity {
         }
         root.addView(hs, Ui.margins(Ui.lp(MATCH, WRAP), c, 0, 10, 0, 0));
 
-        View spacer = new View(c);
-        root.addView(spacer, Ui.lp(MATCH, Ui.dp(c, 24), 1));
-
         LinearLayout bottom = Ui.row(c);
+        bottom.setBackgroundColor(Ui.BG);
+        bottom.setPadding(p, Ui.dp(c, 10), p, Ui.dp(c, 12));
         TextView del = Ui.button(c, isNew ? "Discard" : "Delete");
         del.setTextColor(Ui.WARN);
         del.setContentDescription(isNew ? "Discard button" : "Delete button");
@@ -180,8 +181,9 @@ public final class EditActivity extends Activity {
         save.setContentDescription("Save button");
         save.setOnClickListener(v -> save());
         bottom.addView(save, Ui.margins(Ui.lp(0, WRAP, 2), c, 10, 0, 0, 0));
-        root.addView(bottom, Ui.lp(MATCH, WRAP));
-        return sv;
+        frame.addView(Ui.divider(c));
+        frame.addView(bottom, Ui.lp(MATCH, WRAP));
+        return frame;
     }
 
     private void toggleTag(String s) {

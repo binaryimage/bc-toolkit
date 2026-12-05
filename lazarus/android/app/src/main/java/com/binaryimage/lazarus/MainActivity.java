@@ -299,6 +299,7 @@ public final class MainActivity extends Activity {
 
     private void menu(View anchor, Takes.Take t) {
         PopupMenu pm = new PopupMenu(this, anchor);
+        pm.getMenu().add(0, 6, 0, "Rename");
         pm.getMenu().add(0, 1, 0, "Edit / trim");
         pm.getMenu().add(0, 2, 1, "Send to PC");
         pm.getMenu().add(0, 3, 2, "Share to another app");
@@ -308,6 +309,7 @@ public final class MainActivity extends Activity {
             List<File> one = new ArrayList<>();
             one.add(t.file);
             switch (it.getItemId()) {
+                case 6: rename(t); break;
                 case 1: openEditor(t.file, false, false); break;
                 case 2: send(one, true); break;
                 case 3: send(one, false); break;
@@ -317,6 +319,38 @@ public final class MainActivity extends Activity {
             return true;
         });
         pm.show();
+    }
+
+    private void rename(Takes.Take t) {
+        EditText f = Ui.field(this, "Name");
+        f.setSingleLine(true);
+        f.setText(t.name);
+        f.setSelectAllOnFocus(true);
+        f.setContentDescription("Rename field");
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        int p = Ui.dp(this, 20);
+        box.setPadding(p, Ui.dp(this, 8), p, 0);
+        box.addView(f);
+        AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Rename take")
+                .setView(box)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Rename", (dd, w) -> {
+                    String n = f.getText().toString().trim();
+                    if (n.isEmpty() || n.equals(t.name)) return;
+                    File dst = Takes.unique(t.file.getParentFile(), n, t.tags, t.file);
+                    long date = t.file.lastModified();
+                    if (t.file.renameTo(dst)) {
+                        //noinspection ResultOfMethodCallIgnored
+                        dst.setLastModified(date);
+                        if (player.playing()) player.stop();
+                    } else toast("Couldn't rename it");
+                    refresh();
+                })
+                .create();
+        d.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        d.show();
+        f.requestFocus();
     }
 
     // ---------------------------------------------------------------- select
@@ -526,6 +560,7 @@ public final class MainActivity extends Activity {
         String q = in.getStringExtra("ci_search");
         if (q != null) search.setText(q);
         if (in.getBooleanExtra("ci_edit", false)) openEditor(first.file, false, true);
+        if (in.getBooleanExtra("ci_rename", false)) h.postDelayed(() -> rename(first), 600);
         if (in.getBooleanExtra("ci_delete", false)) {
             List<File> one = new ArrayList<>();
             one.add(first.file);
