@@ -46,7 +46,8 @@ public final class MainActivity extends Activity {
     private LiveView live;
     private Meter meter;
     private RecButton rec;
-    private TextView timer, size, status, count, selCount;
+    private TextView timer, size, status, count, selCount, monoB, stereoB;
+    private boolean stereo;
     private EditText search;
     private LinearLayout list, header, selBar;
     private final List<Takes.Take> takes = new ArrayList<>();
@@ -73,7 +74,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         refresh();
-        updateStatus();
+        setStereo(stereo);
         rec.setRecording(Recorder.running);
         schedule();
     }
@@ -120,6 +121,19 @@ public final class MainActivity extends Activity {
         size = Ui.text(c, "48 kHz · 24-bit WAV", 12, Ui.DIM);
         tcol.addView(timer);
         tcol.addView(size);
+        stereo = getSharedPreferences("lazarus", MODE_PRIVATE).getBoolean("stereo", false);
+        LinearLayout ms = Ui.row(c);
+        monoB = Ui.button(c, "Mono");
+        monoB.setMinHeight(Ui.dp(c, 36));
+        monoB.setContentDescription("Mono button");
+        monoB.setOnClickListener(v -> setStereo(false));
+        stereoB = Ui.button(c, "Stereo");
+        stereoB.setMinHeight(Ui.dp(c, 36));
+        stereoB.setContentDescription("Stereo button");
+        stereoB.setOnClickListener(v -> setStereo(true));
+        ms.addView(monoB, Ui.lp(WRAP, WRAP));
+        ms.addView(stereoB, Ui.margins(Ui.lp(WRAP, WRAP), c, 8, 0, 0, 0));
+        tcol.addView(ms, Ui.margins(Ui.lp(WRAP, WRAP), c, 0, 10, 0, 0));
         r.addView(tcol, Ui.lp(0, WRAP, 1));
         rec = new RecButton(c);
         rec.setOnClickListener(v -> toggleRec());
@@ -173,9 +187,19 @@ public final class MainActivity extends Activity {
         return root;
     }
 
+    private void setStereo(boolean on) {
+        if (Recorder.running) { toast("Stop recording first"); return; }
+        stereo = on;
+        getSharedPreferences("lazarus", MODE_PRIVATE).edit().putBoolean("stereo", on).apply();
+        Ui.setSolid(this, monoB, !on, Ui.FG);
+        Ui.setSolid(this, stereoB, on, Ui.FG);
+        updateStatus();
+    }
+
     private void updateStatus() {
-        if (Recorder.running || !Recorder.source.isEmpty()) status.setText(Recorder.source.toUpperCase(Locale.US));
-        else status.setText(Recorder.rawSupported(this) ? "RAW MIC READY" : "CLEAN MIC (NO RAW ON THIS PHONE)");
+        if (Recorder.running) status.setText(Recorder.source.toUpperCase(Locale.US));
+        else if (stereo) status.setText("STEREO · VIDEO MICS");
+        else status.setText(Recorder.rawSupported(this) ? "MONO · RAW MIC" : "MONO · CLEAN MIC (NO RAW HERE)");
     }
 
     // ---------------------------------------------------------------- list
@@ -364,7 +388,7 @@ public final class MainActivity extends Activity {
         updatePlayIcons();
         meter.resetClip();
         File f = Takes.newTakeFile(this);
-        String err = Recorder.start(this, f);
+        String err = Recorder.start(this, f, stereo);
         if (err != null) {
             toast(err);
             return;

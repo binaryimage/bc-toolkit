@@ -51,13 +51,16 @@ final class Recorder {
     static float takePeakR() { float v = peakR; peakR = 0; return v; }
 
     /** Returns null when recording started, or a reason it couldn't. */
-    static synchronized String start(Context c, File out) {
+    static synchronized String start(Context c, File out, boolean stereo) {
         if (running) return null;
         boolean raw = rawSupported(c);
-        int un = MediaRecorder.AudioSource.UNPROCESSED, vr = MediaRecorder.AudioSource.VOICE_RECOGNITION, mic = MediaRecorder.AudioSource.MIC;
-        int[][] tries = raw
-                ? new int[][]{{un, 1}, {vr, 1}, {mic, 1}}
-                : new int[][]{{vr, 1}, {mic, 1}};
+        int un = MediaRecorder.AudioSource.UNPROCESSED, vr = MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                mic = MediaRecorder.AudioSource.MIC, cam = MediaRecorder.AudioSource.CAMCORDER;
+        int[][] mono = raw ? new int[][]{{un, 1}, {vr, 1}, {mic, 1}} : new int[][]{{vr, 1}, {mic, 1}};
+        // stereo: the video mics sit at opposite ends of the phone, so it's real width
+        int[][] tries = stereo
+                ? new int[][]{{cam, 2}, {un, 2}, {vr, 2}, {mic, 2}, mono[0], mono[mono.length - 1]}
+                : mono;
         AudioRecord got = null;
         String name = "";
         for (int[] t : tries) {
@@ -70,7 +73,7 @@ final class Recorder {
                 r.startRecording();
                 if (r.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) { r.release(); continue; }
                 got = r;
-                name = (t[0] == un ? "raw mic" : t[0] == vr ? "clean mic" : "standard mic") + " · " + (t[1] == 2 ? "stereo" : "mono");
+                name = (t[0] == un ? "raw mic" : t[0] == vr ? "clean mic" : t[0] == cam ? "video mics" : "standard mic") + " · " + (t[1] == 2 ? "stereo" : "mono");
                 break;
             } catch (SecurityException e) {
                 return "Lazarus needs mic permission";

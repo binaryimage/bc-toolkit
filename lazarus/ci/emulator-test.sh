@@ -51,8 +51,11 @@ tap_on "Record button"; sleep 3; shot 02-permission-prompt
 sh_ pm grant $PKG android.permission.RECORD_AUDIO
 sh_ pm grant $PKG android.permission.POST_NOTIFICATIONS
 main
+tap_on "Stereo button"; sleep 1; shot 02b-stereo-picked
+tap_on "Mono button"; sleep 1; shot 02c-mono-picked
 
 # ---- record a real take (emulator mic)
+REC=$(center_of "Record button")
 sh_ input tap $REC; sleep 6; shot 03-recording
 sh_ cmd statusbar expand-notifications; sleep 2; shot 04-notification; sh_ cmd statusbar collapse; sleep 1
 sh_ input tap $REC; log "tapped stop"; sleep 4; shot 05-new-take-editor; texts 05-new-take-editor
