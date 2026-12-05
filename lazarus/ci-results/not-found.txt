@@ -1,7 +1,0 @@
-Stop recording button
-Name field
-Tag metal
-Tag loud
-Play button
-Stop button
-Save button
