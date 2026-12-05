@@ -99,10 +99,13 @@ public final class MainActivity extends Activity {
         TextView title = Ui.text(c, "LAZARUS", 22, Ui.FG);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setLetterSpacing(0.3f);
-        top.addView(title, Ui.lp(0, WRAP, 1));
+        title.setSingleLine(true);
+        top.addView(title, Ui.lp(WRAP, WRAP));
         status = Ui.text(c, "", 11, Ui.DIM);
         status.setGravity(Gravity.END);
-        top.addView(status, Ui.lp(WRAP, WRAP));
+        status.setMaxLines(2);
+        status.setEllipsize(TextUtils.TruncateAt.END);
+        top.addView(status, Ui.margins(Ui.lp(0, WRAP, 1), c, 12, 0, 0, 0));
         root.addView(top);
 
         LinearLayout card = Ui.col(c);

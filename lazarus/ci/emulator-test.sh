@@ -113,7 +113,8 @@ done
 tap_on "Tags field"; sleep 2; shot 27-big-font-keyboard; texts 27-big-font-keyboard
 grep -q 'content-desc="Save button"' "$OUT/27-big-font-keyboard.txt" && echo "big font + keyboard, save: yes" >> "$OUT/checks.txt" || echo "big font + keyboard, save: NO" >> "$OUT/checks.txt"
 back
-main; sleep 2; shot 28-home-big-font
+main; sleep 2; shot 28-home-big-font; texts 28-home-big-font
+grep -q 'text="LAZARUS"' "$OUT/28-home-big-font.txt" && echo "big font title: yes" >> "$OUT/checks.txt"
 sh_ settings put system font_scale 1.0
 
 # empty state check with a search that matches nothing
