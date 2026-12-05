@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.binaryimage.lazarus'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.binaryimage.lazarus'
+        minSdk 31
+        targetSdk 34
+        // bump both for every build you want to install over the old one
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('../lazarus.keystore')
+            storePassword 'lazarusrises'
+            keyAlias 'lazarus'
+            keyPassword 'lazarusrises'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
